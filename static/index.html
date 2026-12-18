@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LedgerMind — Accounts Payable Intelligence</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b3a;
+      --muted: #647786;
+      --line: #e2e9ed;
+      --surface: #fff;
+      --canvas: #f3f7f8;
+      --navy: #143747;
+      --teal: #167968;
+      --teal-soft: #e7f5f1;
+      --amber: #9c6710;
+      --amber-soft: #fff4dc;
+      --red: #a53d43;
+      --red-soft: #fff0ef;
+      --shadow: 0 8px 26px rgba(27, 55, 69, .055);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px clamp(18px, 4vw, 56px);
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: grid; place-items: center; background: var(--navy); color: #fff;
+      font-size: 15px; font-weight: 750; letter-spacing: -.5px;
+    }
+    h1 { margin: 0; font-size: 19px; line-height: 1.2; letter-spacing: -.4px; }
+    .tagline { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .header-meta { display: flex; gap: 9px; align-items: center; color: var(--muted); font-size: 12px; }
+    .live-dot { height: 8px; width: 8px; border-radius: 50%; background: #2aa883; box-shadow: 0 0 0 3px #e6f5ef; }
+    main { padding: 26px clamp(16px, 3vw, 42px) 40px; max-width: 1680px; margin: auto; }
+    .intro { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin: 0 2px 20px; }
+    .intro h2 { font-size: 21px; margin: 0 0 4px; letter-spacing: -.45px; }
+    .intro p { color: var(--muted); margin: 0; font-size: 13px; }
+    .workspace { display: grid; grid-template-columns: minmax(270px, 310px) minmax(400px, 1fr) minmax(280px, 330px); gap: 18px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px 14px; border-bottom: 1px solid #edf1f3; }
+    .panel-heading h3 { margin: 0; font-size: 14px; letter-spacing: -.1px; }
+    .count { color: var(--muted); font-size: 11px; }
+    .scenario-list { padding: 8px; display: grid; gap: 7px; }
+    .scenario {
+      border: 1px solid transparent; border-radius: 9px; padding: 11px;
+      background: #fff; transition: background .15s, border .15s;
+    }
+    .scenario:hover, .scenario.selected { background: #f5faf9; border-color: #cde5df; }
+    .scenario-head { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+    .vendor { font-weight: 650; font-size: 12px; line-height: 1.35; }
+    .scenario-num { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .amount { font-size: 11px; font-weight: 650; white-space: nowrap; color: #314b59; }
+    .scenario-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
+    .scenario-type { color: #7a8b95; font-size: 10px; }
+    .button {
+      border: 0; border-radius: 7px; padding: 7px 11px; font-weight: 650;
+      font-size: 11px; background: var(--navy); color: #fff; min-height: 31px;
+    }
+    .button:hover { background: #205064; }
+    .button:disabled { opacity: .58; cursor: wait; }
+    .button.secondary { color: var(--navy); background: #edf3f5; }
+    .button.secondary:hover { background: #e1ecef; }
+    .center-column, .right-column { display: grid; gap: 16px; }
+    .result-content { padding: 18px; min-height: 155px; }
+    .empty-state { color: var(--muted); text-align: center; padding: 30px 12px; }
+    .empty-icon { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 11px; margin: 0 auto 10px; display: grid; place-items: center; color: var(--teal); font-weight: 700; }
+    .placeholder-title { font-weight: 650; color: #334c59; }
+    .placeholder-copy { font-size: 12px; margin-top: 3px; }
+    .invoice-summary { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+    .invoice-summary h4 { margin: 0 0 4px; font-size: 16px; }
+    .subline { color: var(--muted); font-size: 12px; }
+    .total { text-align: right; white-space: nowrap; color: #324d5a; font-size: 11px; }
+    .total strong { display: block; font-size: 18px; color: var(--ink); }
+    .divider { height: 1px; background: #edf1f3; margin: 15px 0; }
+    .issue-row { display: flex; justify-content: space-between; gap: 15px; align-items: start; }
+    .issue-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
+    .issue-detail { margin-top: 4px; font-size: 12px; }
+    .badge { display: inline-flex; white-space: nowrap; border-radius: 20px; padding: 5px 9px; font-weight: 700; font-size: 10px; }
+    .badge.auto_approve { background: var(--teal-soft); color: #176653; }
+    .badge.block { background: var(--red-soft); color: var(--red); }
+    .badge.escalate, .badge.request_clarification { background: var(--amber-soft); color: var(--amber); }
+    .badge.matched { background: var(--teal-soft); color: #176653; }
+    .decision-section { margin-top: 18px; padding-top: 15px; border-top: 1px solid #edf1f3; }
+    .decision-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .decision-top h4 { margin: 0; font-size: 13px; }
+    .reasoning { color: #455d69; margin-top: 8px; font-size: 12px; }
+    .memory-panel { border: 1px solid #cfe5df; border-radius: 11px; background: linear-gradient(135deg,#f3fbf8,#f8fbfb); margin-top: 16px; overflow: hidden; }
+    .memory-title { display: flex; align-items: center; gap: 9px; padding: 13px 15px 10px; color: #195e51; font-weight: 750; font-size: 12px; }
+    .memory-symbol { height: 22px; width: 22px; display: grid; place-items: center; border-radius: 7px; background: #dcefe9; color: #176653; font-size: 11px; }
+    .memory-items { padding: 0 15px 14px; display: grid; gap: 8px; }
+    .memory-case { padding: 10px 11px; border: 1px solid #dfece8; border-radius: 8px; background: #fff; color: #405b62; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .no-memory { color: #627b7c; font-size: 11px; padding: 3px 0 2px; }
+    .reviewer { margin-top: 15px; padding: 14px; border: 1px solid #f0dfba; border-radius: 10px; background: #fffbf3; }
+    .reviewer h4 { margin: 0 0 4px; font-size: 12px; }
+    .reviewer p { margin: 0 0 10px; color: #74684f; font-size: 11px; }
+    .reviewer input { width: 100%; padding: 9px 10px; border: 1px solid #ded5c3; border-radius: 7px; background: #fff; outline: none; font-size: 12px; }
+    .reviewer input:focus { border-color: #c39342; box-shadow: 0 0 0 3px #f7ead0; }
+    .review-actions { display: flex; gap: 8px; margin-top: 9px; }
+    .button.approve { background: var(--teal); }
+    .button.reject { background: #a44147; }
+    .confirmation { margin-top: 10px; padding: 9px 10px; border-radius: 7px; background: var(--teal-soft); color: #176653; font-size: 11px; font-weight: 650; }
+    .vendor-tools { padding: 15px 16px; }
+    .vendor-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .vendor-select select { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; font-size: 11px; }
+    .vendor-select .button { grid-column: 1 / -1; }
+    .profile-output { display: none; margin-top: 12px; padding: 11px; background: #f5f8f9; border-radius: 8px; color: #405661; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .activity-list { padding: 8px 15px 13px; display: grid; gap: 0; max-height: 355px; overflow-y: auto; }
+    .activity { display: grid; grid-template-columns: 53px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eff2f3; }
+    .activity:last-child { border-bottom: 0; }
+    .activity-type { font-size: 9px; font-weight: 800; letter-spacing: .05em; color: var(--teal); padding-top: 2px; }
+    .activity-type.RECALL { color: #547a9a; }
+    .activity-type.REFLECT { color: #8863a4; }
+    .activity-detail { font-size: 10px; color: #526873; }
+    .activity-time { color: #8a9aa2; font-size: 9px; margin-top: 3px; }
+    .feed-empty { padding: 18px 0; color: var(--muted); font-size: 11px; text-align: center; }
+    .error { margin-top: 12px; padding: 9px 10px; border-radius: 7px; background: var(--red-soft); color: var(--red); font-size: 11px; }
+    .footer-note { color: #82929a; font-size: 10px; text-align: center; margin-top: 18px; }
+    @media (max-width: 1100px) {
+      .workspace { grid-template-columns: minmax(240px, 290px) minmax(0, 1fr); }
+      .right-column { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: start; }
+    }
+    @media (max-width: 700px) {
+      .topbar { min-height: 72px; }
+      .header-meta { display: none; }
+      main { padding: 19px 12px 30px; }
+      .intro { align-items: start; flex-direction: column; }
+      .workspace { grid-template-columns: 1fr; }
+      .right-column { grid-column: auto; grid-template-columns: 1fr; }
+      .scenario-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">LM</div>
+      <div>
+        <h1>LedgerMind</h1>
+        <div class="tagline">Accounts payable intelligence, grounded in vendor history</div>
+      </div>
+    </div>
+    <div class="header-meta"><span class="live-dot"></span><span>Memory-aware review</span><span>·</span><span>Demo workspace</span></div>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <h2>Invoice exception desk</h2>
+        <p>Three-way match each invoice, then review the precedent behind every decision.</p>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="panel">
+        <div class="panel-heading"><h3>Invoice scenarios</h3><span class="count" id="scenario-count">Loading…</span></div>
+        <div class="scenario-list" id="scenario-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><h3>Review workspace</h3><span class="count" id="workspace-state">Select an invoice</span></div>
+        <div class="result-content" id="result-content">
+          <div class="empty-state">
+            <div class="empty-icon">LM</div>
+            <div class="placeholder-title">Ready for review</div>
+            <div class="placeholder-copy">Choose a scenario to run the match and memory check.</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right-column">
+        <section class="panel">
+          <div class="panel-heading"><h3>Vendor profile</h3><span class="count">Hindsight reflect</span></div>
+          <div class="vendor-tools">
+            <div class="vendor-select">
+              <select id="vendor-id" aria-label="Vendor ID">
+                <option value="V001">V001</option><option value="V002">V002</option>
+                <option value="V003">V003</option><option value="V004">V004</option>
+                <option value="V005">V005</option><option value="V006">V006</option>
+              </select>
+              <select id="vendor-name" aria-label="Vendor name">
+                <option value="Sharma Traders">Sharma Traders</option>
+                <option value="Sharma Trading Co">Sharma Trading Co</option>
+                <option value="Kaveri Logistics">Kaveri Logistics</option>
+                <option value="Deccan Office Supplies">Deccan Office Supplies</option>
+                <option value="Godavari Packaging">Godavari Packaging</option>
+                <option value="Charminar IT Services">Charminar IT Services</option>
+              </select>
+              <button class="button secondary" id="profile-button" type="button">View vendor profile</button>
+            </div>
+            <div class="profile-output" id="profile-output"></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><h3>Memory activity</h3><span class="count">Live · 2 sec</span></div>
+          <div class="activity-list" id="activity-list"><div class="feed-empty">Waiting for memory activity…</div></div>
+        </section>
+      </aside>
+    </div>
+    <div class="footer-note">Synthetic demo data · Reviewer decisions are retained as vendor-specific precedents</div>
+  </main>
+  <script>
+    const list = document.getElementById("scenario-list");
+    const result = document.getElementById("result-content");
+    const state = document.getElementById("workspace-state");
+    const money = value => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    let active = null;
+    let scenarios = {};
+
+    function scenarioLabel(key) {
+      return ({
+        sharma_1: "First price exception", sharma_2: "Repeat price exception",
+        sharma_trading_variance: "Similar-name vendor", kaveri_dup: "Duplicate invoice",
+        clean_1: "Clean match", missing_po: "Missing purchase order", qty_mismatch: "Quantity mismatch"
+      })[key] || key;
+    }
+
+    async function loadScenarios() {
+      try {
+        const response = await fetch("/api/invoices");
+        if (!response.ok) throw new Error(await response.text());
+        scenarios = await response.json();
+        document.getElementById("scenario-count").textContent = `${Object.keys(scenarios).length} scenarios`;
+        list.innerHTML = Object.entries(scenarios).map(([key, invoice]) => `
+          <article class="scenario" data-key="${esc(key)}">
+            <div class="scenario-head">
+              <div><div class="vendor">${esc(invoice.vendor_name)}</div><div class="scenario-num">${esc(invoice.invoice_number)}</div></div>
+              <div class="amount">${money(invoice.total)}</div>
+            </div>
+            <div class="scenario-actions">
+              <span class="scenario-type">${esc(scenarioLabel(key))}</span>
+              <button class="button process-button" data-key="${esc(key)}" type="button">Process</button>
+            </div>
+          </article>`).join("");
+        list.querySelectorAll(".process-button").forEach(button => button.addEventListener("click", () => process(button.dataset.key, button)));
+      } catch (error) {
+        list.innerHTML = `<div class="error">Could not load scenarios: ${esc(error.message)}</div>`;
+      }
+    }
+
+    function memoryHtml(memories) {
+      return `<section class="memory-panel">
+        <div class="memory-title"><span class="memory-symbol">M</span>Memory used <span class="count">${memories.length} ${memories.length === 1 ? "case" : "cases"}</span></div>
+        <div class="memory-items">${memories.length
+          ? memories.map(memory => `<div class="memory-case">${esc(memory)}</div>`).join("")
+          : `<div class="no-memory">No prior history for this vendor. No precedent was used to automate this decision.</div>`}
+        </div></section>`;
+    }
+
+    function renderResponse(data) {
+      active = data;
+      const invoice = data.invoice;
+      state.textContent = data.status === "matched" ? "Match complete" : "Exception review";
+      document.querySelectorAll(".scenario").forEach(card => card.classList.toggle("selected", card.dataset.key === data.key));
+      const summary = `<div class="invoice-summary">
+        <div><h4>${esc(invoice.vendor_name)}</h4><div class="subline">${esc(invoice.invoice_number)} · ${esc(invoice.vendor_id)}</div><div class="subline">Purchase order ${esc(invoice.po_number)}</div></div>
+        <div class="total"><strong>${money(invoice.total)}</strong>Invoice total</div>
+      </div>`;
+      if (data.status === "matched") {
+        result.innerHTML = `${summary}<div class="divider"></div><div class="issue-row"><div><div class="issue-label">Three-way match</div><div class="issue-detail">Invoice lines match the purchase order.</div></div><span class="badge matched">Matched</span></div>`;
+        return;
+      }
+      const rendered = data.results.map((entry, index) => {
+        const decision = entry.decision;
+        const memories = decision.memories_used || [];
+        const reviewer = decision.action === "escalate" ? `
+          <div class="reviewer" data-review="${index}">
+            <h4>Reviewer controls</h4>
+            <p>Resolve this exception. Your decision and reason become a vendor-specific memory.</p>
+            <input class="review-reason" type="text" value="" placeholder="Reason for your decision" aria-label="Reason for your decision">
+            <div class="review-actions">
+              <button class="button approve resolve-button" data-action="approved" type="button">Approve</button>
+              <button class="button reject resolve-button" data-action="rejected" type="button">Reject</button>
+            </div>
+          </div>` : "";
+        return `<div class="issue-row">
+          <div><div class="issue-label">${esc(entry.issue.type.replaceAll("_", " "))}</div><div class="issue-detail">${esc(entry.issue.detail)}</div></div>
+          <span class="badge ${esc(decision.action)}">${esc(decision.action.replaceAll("_", " "))}</span>
+        </div>
+        <div class="decision-section"><div class="decision-top"><h4>Agent decision</h4></div><div class="reasoning">${esc(decision.reason)}</div></div>
+        ${memoryHtml(memories)}${reviewer}`;
+      }).join('<div class="divider"></div>');
+      result.innerHTML = `${summary}<div class="divider"></div>${rendered}`;
+      result.querySelectorAll(".resolve-button").forEach(button => button.addEventListener("click", () => resolveDecision(button)));
+    }
+
+    async function process(key, button) {
+      button.disabled = true;
+      const oldText = button.textContent;
+      button.textContent = "Checking…";
+      state.textContent = "Matching and recalling memory…";
+      try {
+        const response = await fetch(`/api/process/${encodeURIComponent(key)}`, { method: "POST" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Processing failed");
+        data.key = key;
+        renderResponse(data);
+        const invoice = data.invoice;
+        document.getElementById("vendor-id").value = invoice.vendor_id;
+        document.getElementById("vendor-name").value = invoice.vendor_name;
+      } catch (error) {
+        state.textContent = "Processing failed";
+        result.innerHTML = `<div class="error">${esc(error.message)}</div>`;
+      } finally {
+        button.disabled = false;
+        button.textContent = oldText;
+        refreshActivity();
+      }
+    }
+
+    async function resolveDecision(button) {
+      if (!active) return;
+      const controls = button.closest(".reviewer");
+      const index = Number(controls.dataset.review);
+      const entry = active.results[index];
+      const reasonInput = controls.querySelector(".review-reason");
+      const reason = reasonInput.value.trim();
+      if (!reason) {
+        reasonInput.focus();
+        reasonInput.setCustomValidity("Enter a reason so the resolution can be retained.");
+        reasonInput.reportValidity();
+        reasonInput.addEventListener("input", () => reasonInput.setCustomValidity(""), { once: true });
+        return;
+      }
+      const buttons = controls.querySelectorAll("button");
+      buttons.forEach(item => { item.disabled = true; });
+      button.textContent = "Saving…";
+      try {
+        const response = await fetch("/api/resolve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            invoice: active.invoice, issue: entry.issue,
+            action: button.dataset.action, reason, approver: "Demo reviewer"
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not retain resolution");
+        controls.innerHTML = `<div class="confirmation">Memory retained for ${esc(active.invoice.vendor_name)} (${esc(active.invoice.vendor_id)}). Ready for the next similar invoice.</div>`;
+        refreshActivity();
+      } catch (error) {
+        controls.insertAdjacentHTML("beforeend", `<div class="error">${esc(error.message)}</div>`);
+        buttons.forEach(item => { item.disabled = false; });
+        button.textContent = button.dataset.action === "approved" ? "Approve" : "Reject";
+      }
+    }
+
+    async function showProfile() {
+      const button = document.getElementById("profile-button");
+      const output = document.getElementById("profile-output");
+      button.disabled = true;
+      button.textContent = "Reflecting…";
+      output.style.display = "block";
+      output.textContent = "Loading Hindsight vendor profile…";
+      try {
+        const id = encodeURIComponent(document.getElementById("vendor-id").value);
+        const name = encodeURIComponent(document.getElementById("vendor-name").value);
+        const response = await fetch(`/api/profile/${id}/${name}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not load vendor profile");
+        output.textContent = data.profile || "No profile summary returned.";
+      } catch (error) {
+        output.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "View vendor profile";
+        refreshActivity();
+      }
+    }
+
+    async function refreshActivity() {
+      const container = document.getElementById("activity-list");
+      try {
+        const response = await fetch("/api/memory-log");
+        if (!response.ok) throw new Error("Could not load memory activity");
+        const events = await response.json();
+        container.innerHTML = events.length ? events.map(event => `
+          <div class="activity">
+            <div class="activity-type ${esc(event.type)}">${esc(event.type)}</div>
+            <div><div class="activity-detail">${esc(event.detail)}</div><div class="activity-time">${new Date(event.timestamp).toLocaleTimeString()}</div></div>
+          </div>`).join("") : `<div class="feed-empty">Memory actions will appear here as you review invoices.</div>`;
+      } catch (_) {
+        container.innerHTML = `<div class="feed-empty">Memory activity is temporarily unavailable.</div>`;
+      }
+    }
+
+    document.getElementById("profile-button").addEventListener("click", showProfile);
+    document.getElementById("vendor-id").addEventListener("change", event => {
+      const mapping = { V001: "Sharma Traders", V002: "Sharma Trading Co", V003: "Kaveri Logistics", V004: "Deccan Office Supplies", V005: "Godavari Packaging", V006: "Charminar IT Services" };
+      document.getElementById("vendor-name").value = mapping[event.target.value];
+    });
+    document.getElementById("vendor-name").addEventListener("change", event => {
+      const mapping = { "Sharma Traders": "V001", "Sharma Trading Co": "V002", "Kaveri Logistics": "V003", "Deccan Office Supplies": "V004", "Godavari Packaging": "V005", "Charminar IT Services": "V006" };
+      document.getElementById("vendor-id").value = mapping[event.target.value];
+    });
+    loadScenarios();
+    refreshActivity();
+    setInterval(refreshActivity, 2000);
+  </script>
+</body>
+</html>
