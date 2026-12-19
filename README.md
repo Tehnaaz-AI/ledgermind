@@ -1,5 +1,7 @@
 # LedgerMind
 
+https://dev.to/tehnaazai/how-i-built-vendor-profiles-from-invoice-mismatches-with-hindsight-eij
+
 LedgerMind is a small accounts-payable exception agent. It checks demo invoices against purchase orders, asks Groq to decide how to handle discrepancies, and uses Hindsight to recall vendor-specific resolutions and retain reviewer decisions. Its central demo is learning that a renewed contract explains one vendor's price variance, then citing that resolution for a later invoice.
 
 The included invoices, purchase orders, vendor names, and resolutions are synthetic. Invoice lines are used for matching and sent to the model as current-request context; raw invoices are never retained in Hindsight.
